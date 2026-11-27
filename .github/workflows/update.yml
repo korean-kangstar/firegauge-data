@@ -1,0 +1,25 @@
+# 매일 한국은행 ECOS 에서 은행 평균 금리를 받아 bank-rates.json 을 갱신 (바뀐 경우만 커밋)
+# 비밀값: ECOS_KEY (Settings → Secrets and variables → Actions)
+name: 금리 갱신
+on:
+  schedule:
+    - cron: "30 15 * * *"   # 매일 00:30 KST
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 받기
+        env:
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
+        run: python fetch_bok.py bank-rates.json
+      - name: 바뀌었으면 커밋
+        run: |
+          if git diff --quiet; then echo "변경 없음"; exit 0; fi
+          git config user.name "firegauge-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "금리 갱신 $(date -u +%F)"
+          git push
